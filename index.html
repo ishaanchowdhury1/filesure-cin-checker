@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CIN &amp; LLPIN Checker · Decode Indian company IDs</title>
+<meta name="description" content="Paste Indian CINs and LLPINs, one per line. See instantly if each one is valid, and its state, year, listing status and company type.">
+<meta name="theme-color" content="#16337a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2316337a'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11.5' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f5f6f8; --surface:#ffffff; --ink:#0f172a; --ink-2:#475569; --ink-3:#64748b;
+    --line:#e2e8f0; --line-2:#cbd5e1;
+    --brand:#16337a; --brand-2:#1f4bb8; --brand-soft:#eef2fb;
+    --ok:#137a43; --ok-soft:#e7f5ed;
+    --warn:#9a5b06; --warn-soft:#fdf3e1;
+    --bad:#b4232a; --bad-soft:#fdeced;
+    --radius:14px;
+    --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --shadow:0 1px 2px rgba(15,23,42,.04),0 4px 16px rgba(15,23,42,.05);
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+  a{color:var(--brand-2)}
+  button{font:inherit;color:inherit}
+  :focus-visible{outline:3px solid #93b4f5;outline-offset:2px;border-radius:6px}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+
+  /* Header */
+  header.top{background:var(--surface);border-bottom:1px solid var(--line)}
+  header.top .wrap{display:flex;align-items:center;justify-content:space-between;height:60px;gap:12px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.01em;text-decoration:none;color:var(--ink)}
+  .brand svg{flex:none}
+  .privacy{display:flex;align-items:center;gap:6px;color:var(--ink-3);font-size:13px}
+  .privacy svg{color:var(--ok)}
+
+  /* Hero */
+  .hero{padding:36px 0 20px}
+  .hero h1{font-size:clamp(26px,4vw,36px);line-height:1.15;letter-spacing:-.025em;margin:0 0 8px}
+  .hero p{margin:0;color:var(--ink-2);max-width:640px;font-size:16px}
+
+  /* Cards */
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .input-card{padding:6px}
+  .input-card label{display:block;padding:12px 14px 6px;font-weight:600;font-size:14px}
+  .input-card label span{font-weight:400;color:var(--ink-3)}
+  textarea{display:block;width:100%;min-height:190px;max-height:55vh;resize:vertical;border:0;padding:8px 14px 14px;
+    font:15px/1.7 var(--mono);color:var(--ink);background:transparent;text-transform:none}
+  textarea:focus{outline:none}
+  textarea::placeholder{color:#94a3b8}
+  .input-card:focus-within{border-color:#9db6ec;box-shadow:0 0 0 4px #e3ebfb,var(--shadow)}
+  .input-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    border-top:1px solid var(--line);padding:10px 8px 4px 14px}
+  .count{color:var(--ink-3);font-size:13px}
+  .actions{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--line-2);
+    background:var(--surface);cursor:pointer;font-weight:500;font-size:14px;white-space:nowrap}
+  .btn:hover{background:#f8fafc;border-color:#94a3b8}
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  .btn.primary:hover{background:#112a66}
+  .btn.ghost{border-color:transparent;background:transparent;color:var(--ink-2)}
+  .btn.ghost:hover{background:#f1f5f9}
+  .btn[disabled]{opacity:.45;cursor:not-allowed}
+
+  /* Results */
+  .results{margin:28px 0 8px}
+  .summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+  .stat{text-align:left;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);cursor:pointer;
+    display:flex;flex-direction:column;gap:2px;transition:border-color .15s,box-shadow .15s}
+  .stat:hover{border-color:var(--line-2)}
+  .stat .n{font-size:24px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .stat .l{font-size:13px;color:var(--ink-2);display:flex;align-items:center;gap:6px}
+  .stat .dot{width:8px;height:8px;border-radius:50%;background:var(--ink-3)}
+  .stat.valid .dot{background:var(--ok)} .stat.warn .dot{background:#d88a10} .stat.invalid .dot{background:var(--bad)}
+  .stat[aria-pressed="true"]{border-color:var(--brand-2);box-shadow:0 0 0 3px #e3ebfb}
+  .toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .toolbar .meta{color:var(--ink-3);font-size:13px}
+
+  table{width:100%;border-collapse:separate;border-spacing:0}
+  .table-card{overflow:hidden}
+  thead th{position:sticky;top:0;background:#f8fafc;z-index:1;text-align:left;font-size:12px;font-weight:600;color:var(--ink-3);
+    text-transform:uppercase;letter-spacing:.04em;padding:10px 14px;border-bottom:1px solid var(--line)}
+  tbody td{padding:14px;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px}
+  tbody tr:last-child td{border-bottom:0}
+  tbody tr.invalid{background:linear-gradient(90deg,#ef9a9f 0,#ef9a9f 3px,transparent 3px)}
+  tbody tr.warn{background:linear-gradient(90deg,#f5c97a 0,#f5c97a 3px,transparent 3px)}
+  td.num{color:var(--ink-3);font-variant-numeric:tabular-nums;width:44px}
+  .id{font:500 14px/1.4 var(--mono);word-break:break-all;letter-spacing:.02em}
+  .seg{padding:1px 0;border-radius:3px}
+  .seg:nth-child(even){background:#eef2f7}
+  .seg.bad{background:var(--bad-soft);color:var(--bad);text-decoration:underline wavy #e07a7f;text-underline-offset:3px}
+  .ch-bad{background:var(--bad-soft);color:var(--bad);border-radius:3px}
+  .raw{display:block;margin-top:3px;font:12px var(--mono);color:var(--ink-3)}
+  .msgs{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.45}
+  .msgs li{display:flex;gap:7px;align-items:flex-start}
+  .msgs li::before{flex:none;width:16px;height:16px;border-radius:50%;font:700 10px/16px var(--sans);text-align:center;margin-top:1px}
+  .msgs .error{color:var(--bad)} .msgs .error::before{content:"✕";background:var(--bad-soft)}
+  .msgs .warn{color:var(--warn)} .msgs .warn::before{content:"!";background:var(--warn-soft)}
+  .msgs .note{color:var(--ink-3)} .msgs .note::before{content:"i";background:#f1f5f9;font-style:italic}
+  .pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
+  .pill.valid{background:var(--ok-soft);color:var(--ok)}
+  .pill.warn{background:var(--warn-soft);color:var(--warn)}
+  .pill.invalid{background:var(--bad-soft);color:var(--bad)}
+  .muted{color:var(--ink-3)}
+  .na{color:#94a3b8;font-style:italic}
+  .sub{display:block;color:var(--ink-3);font-size:12.5px}
+
+  /* Empty state */
+  .empty{padding:44px 20px;text-align:center;color:var(--ink-2)}
+  .empty .demo{display:inline-block;margin:6px 0 16px;font:14px var(--mono);color:var(--ink);background:#f8fafc;border:1px dashed var(--line-2);
+    border-radius:10px;padding:10px 14px;text-align:left;line-height:1.7}
+  .empty h2{font-size:17px;margin:0 0 4px;color:var(--ink)}
+  .empty p{margin:0 0 6px}
+
+  /* Explainer */
+  .explain{margin:36px 0}
+  .explain h2{font-size:20px;letter-spacing:-.015em;margin:0 0 4px}
+  .explain > p{color:var(--ink-2);margin:0 0 16px}
+  .anatomy{display:grid;grid-template-columns:1fr 5fr 2fr 4fr 3fr 6fr;gap:4px;padding:18px;overflow-x:auto}
+  .part{min-width:0}
+  .part code{display:block;font:600 clamp(14px,2.6vw,22px)/1 var(--mono);padding:12px 0;text-align:center;border-radius:8px;background:var(--brand-soft);color:var(--brand)}
+  .part:nth-child(even) code{background:#e6ecf8}
+  .part b{display:block;font-size:12.5px;margin-top:8px}
+  .part small{display:block;color:var(--ink-3);font-size:12px;line-height:1.35}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+  .grid2 .card{padding:18px}
+  .grid2 h3{margin:0 0 8px;font-size:15px}
+  .codes{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13.5px;margin:0}
+  .codes dt{font:600 13px var(--mono);color:var(--brand)}
+  .codes dd{margin:0;color:var(--ink-2)}
+  footer{border-top:1px solid var(--line);margin-top:40px;padding:22px 0 40px;color:var(--ink-3);font-size:13px}
+
+  .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;
+    font-size:14px;opacity:0;pointer-events:none;transition:all .2s;z-index:10}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+  /* Phone layout: table rows become cards */
+  @media (max-width:760px){
+    .wrap{padding:0 14px}
+    .privacy span{display:none}
+    .hero{padding:24px 0 14px}
+    .summary{grid-template-columns:repeat(2,1fr)}
+    .input-bar{padding-left:10px}
+    .actions{width:100%}
+    .actions .btn{flex:1;justify-content:center}
+    thead{display:none}
+    table,tbody,tr,td{display:block;width:100%}
+    tbody tr{display:grid;grid-template-columns:1fr 1fr;padding:14px 14px 10px 16px;border-bottom:1px solid var(--line)}
+    tbody tr:last-child{border-bottom:0}
+    tbody td{border:0;padding:0 0 8px}
+    td.num{display:none}
+    td.c-id{grid-column:1/-1;padding-bottom:10px}
+    td.c-status{grid-column:1/-1;order:-1;padding-bottom:8px}
+    td[data-label]::before{content:attr(data-label);display:block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3);font-weight:600}
+    td.c-status::before,td.c-id::before{display:none!important}
+    td.c-type{grid-column:1/-1}
+    .anatomy{grid-template-columns:repeat(3,1fr);gap:10px}
+    .grid2{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./">
+      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#16337a"/><path d="M9 16.5l4.5 4.5L23 11.5" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      CIN Checker
+    </a>
+    <div class="privacy" title="All checks run on your device. Nothing you paste leaves your browser.">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      <span>Runs in your browser. Nothing is uploaded.</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>Check CINs and LLPINs in bulk</h1>
+    <p>Paste company or LLP numbers, one per line. You'll see right away if each one is valid, and what it tells you: state, year, listing status and company type.</p>
+  </section>
+
+  <section class="card input-card">
+    <label for="ids">CINs and LLPINs <span>· one per line</span></label>
+    <textarea id="ids" spellcheck="false" autocapitalize="characters" autocomplete="off" autocorrect="off"
+      placeholder="L17110MH1973PLC019786&#10;AAB-1234"></textarea>
+    <div class="input-bar">
+      <span class="count" id="count">Nothing pasted yet</span>
+      <div class="actions">
+        <button class="btn ghost" id="sample" type="button">Try a sample list</button>
+        <button class="btn" id="clear" type="button" disabled>Clear</button>
+        <button class="btn primary" id="go" type="button" disabled>See results ↓</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="results" id="results" aria-labelledby="results-title">
+    <h2 id="results-title" class="sr">Results</h2>
+    <div id="out"></div>
+  </section>
+
+  <section class="explain" id="how">
+    <h2>How to read a CIN</h2>
+    <p>Every company registered with the Registrar of Companies gets a 21-character Corporate Identity Number. Each part means something.</p>
+    <div class="card anatomy" aria-label="Parts of the CIN L17110MH1973PLC019786">
+      <div class="part"><code>L</code><b>Listing</b><small>L listed, U unlisted</small></div>
+      <div class="part"><code>17110</code><b>Industry</b><small>5-digit NIC activity code</small></div>
+      <div class="part"><code>MH</code><b>State</b><small>Where it was registered</small></div>
+      <div class="part"><code>1973</code><b>Year</b><small>Year of incorporation</small></div>
+      <div class="part"><code>PLC</code><b>Type</b><small>Public, private, OPC…</small></div>
+      <div class="part"><code>019786</code><b>Reg. no.</b><small>Number given by the ROC</small></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3>Company type codes</h3>
+        <dl class="codes" id="type-list"></dl>
+      </div>
+      <div class="card">
+        <h3>LLPINs work differently</h3>
+        <p class="muted" style="margin:0 0 10px">An LLP gets a short LLPIN: 3 letters, a hyphen and 4 digits, like <code>AAB-1234</code>. It is only a serial number. It does not encode the state, year or type, so the checker shows those as “Not in ID”.</p>
+        <p class="muted" style="margin:0">A foreign company with an office in India gets an FCRN (like <code>F01234</code>), not a CIN. The checker points these out.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    This tool checks the <em>format</em> of a number, not whether the company exists. To confirm a company, look it up on the MCA portal.
+    <br>Made by Ishaan Chowdhury for the FileSure tech assignment.
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- ===================== Core checking logic (no DOM) ===================== -->
+<script id="core">
+/* State / ROC codes found in CINs (positions 7–8). */
+var STATES = {
+  AN:"Andaman & Nicobar Islands", AP:"Andhra Pradesh", AR:"Arunachal Pradesh", AS:"Assam", BR:"Bihar",
+  CH:"Chandigarh", CT:"Chhattisgarh", DN:"Dadra & Nagar Haveli", DD:"Daman & Diu", DL:"Delhi",
+  GA:"Goa", GJ:"Gujarat", HR:"Haryana", HP:"Himachal Pradesh", JK:"Jammu & Kashmir", JH:"Jharkhand",
+  KA:"Karnataka", KL:"Kerala", LD:"Lakshadweep", LH:"Ladakh", MP:"Madhya Pradesh", MH:"Maharashtra",
+  MN:"Manipur", ML:"Meghalaya", MZ:"Mizoram", NL:"Nagaland", OR:"Odisha", OD:"Odisha", PB:"Punjab",
+  PY:"Puducherry", RJ:"Rajasthan", SK:"Sikkim", TN:"Tamil Nadu", TG:"Telangana", TS:"Telangana",
+  TR:"Tripura", UP:"Uttar Pradesh", UR:"Uttarakhand", UT:"Uttarakhand", WB:"West Bengal",
+  PN:"Maharashtra", TZ:"Tamil Nadu",
+  DC:"Delhi", MR:"Maharashtra", ME:"Maharashtra", UW:"Uttar Pradesh", WR:"West Bengal"
+};
+/* Extra detail shown under the state name. */
+var STATE_NOTES = {
+  PN:"ROC Pune", TZ:"ROC Coimbatore", OR:"older code for Odisha", UR:"older code for Uttarakhand",
+  DC:"ROC Delhi-II", MR:"ROC Mumbai-II", ME:"ROC Nagpur", UW:"ROC Uttar Pradesh-II", WR:"ROC Kolkata-II"
+};
+/* Codes that only started with the new ROC offices on 16 Feb 2026. */
+var NEW_2026 = { DC:1, MR:1, ME:1, UW:1, WR:1 };
+
+/* Company type codes (positions 13–15). */
+var TYPES = {
+  PTC:"Private limited company",
+  PLC:"Public limited company",
+  OPC:"One Person Company",
+  NPL:"Not-for-profit company (Section 8)",
+  GOI:"Central Government company",
+  SGC:"State Government company",
+  FTC:"Private company, subsidiary of a foreign company",
+  FLC:"Public company, subsidiary of a foreign company",
+  GAP:"Public company limited by guarantee",
+  GAT:"Private company limited by guarantee",
+  ULL:"Public company with unlimited liability",
+  ULT:"Private company with unlimited liability"
+};
+var PRIVATE_TYPES = { PTC:1, OPC:1, FTC:1, GAT:1, ULT:1 };
+
+var CIN_SEGS = [
+  { from:0,  to:1,  name:"Listing status",      pos:"Position 1"   },
+  { from:1,  to:6,  name:"Industry code",       pos:"Positions 2–6" },
+  { from:6,  to:8,  name:"State code",          pos:"Positions 7–8" },
+  { from:8,  to:12, name:"Year",                pos:"Positions 9–12" },
+  { from:12, to:15, name:"Company type",        pos:"Positions 13–15" },
+  { from:15, to:21, name:"Registration number", pos:"Positions 16–21" }
+];
+
+var FIRST_YEAR = 1850; /* India's first company law: Joint Stock Companies Act, 1850 */
+
+/* Hints for look-alike characters (O vs 0, I vs 1). */
+function digitHint(t){
+  if (/O/.test(t)) return " The letter O may need to be a zero (0).";
+  if (/[IL]/.test(t)) return " The letter " + (/I/.test(t) ? "I" : "L") + " may need to be a one (1).";
+  return "";
+}
+function letterHint(t){
+  if (/0/.test(t)) return " The zero (0) may need to be the letter O.";
+  if (/1/.test(t)) return " The one (1) may need to be the letter I.";
+  return "";
+}
+
+/* Step 1: tidy what the user pasted, and remember what we changed. */
+function tidy(raw){
+  var notes = [];
+  var s = raw.replace(/[\u200B-\u200D\uFEFF]/g, "").replace(/\u00A0/g, " ").trim();
+
+  var t = s.replace(/^["'`“”‘’]+|["'`“”‘’,;.]+$/g, "").trim();
+  if (t !== s) notes.push("Removed quotes or punctuation around the number.");
+  s = t;
+
+  t = s.replace(/^(?:CIN|LLPIN|LLP\s*IN)(?:\s*(?:NO\.?|NUMBER))?\s*[:#]\s*|^(?:CIN|LLPIN)\s+/i, "");
+  if (t !== s) notes.push("Removed the “CIN/LLPIN” label in front.");
+  s = t;
+
+  t = s.replace(/[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/g, "-");
+  if (t !== s) notes.push("Replaced a long dash with a normal hyphen (-).");
+  s = t;
+
+  t = s.replace(/\s+/g, "");
+  if (t !== s) notes.push("Removed spaces inside the number.");
+  s = t;
+
+  t = s.toUpperCase();
+  if (t !== s) notes.push("Changed small letters to capitals.");
+  s = t;
+
+  return { value: s, notes: notes };
+}
+
+/* Step 2: guess what kind of number it is. */
+function detectKind(s){
+  if (/^F\d{5}$/.test(s)) return "FCRN";
+  var core = s.replace(/[-.\/_]/g, "");
+  if (core.length <= 8 && !/^[LU]\d/.test(core)) return "LLPIN";
+  return "CIN";
+}
+
+/* Check a CIN. Returns status, messages, fields and which parts are wrong. */
+function checkCIN(s, thisYear){
+  var errors = [], warns = [], bad = {}, fields = { entity:"Company" };
+
+  if (/[-.\/_]/.test(s) && s.replace(/[-.\/_]/g, "").length === 21) {
+    s = s.replace(/[-.\/_]/g, "");
+    warns.push({ level:"note", text:"Removed hyphens or dots. A CIN has none." });
+  }
+
+  var badChars = [];
+  for (var i = 0; i < s.length; i++) if (!/[A-Z0-9]/.test(s[i])) badChars.push(i);
+  if (badChars.length) {
+    errors.push("Only letters and digits are allowed. Found “" + badChars.map(function(i){ return s[i]; }).join(" ") +
+      "” at position " + badChars.map(function(i){ return i + 1; }).join(", ") + ".");
+  }
+
+  if (s.length !== 21) {
+    var diff = s.length - 21;
+    var lenMsg = "A CIN has 21 characters. This one has " + s.length +
+      " (" + Math.abs(diff) + (diff < 0 ? " missing" : " too many") + ").";
+    var m = s.match(/^([A-Z])(\d+)([A-Z]+)(\d+)([A-Z]+)(\d+)$/);
+    var specific = [];
+    if (m) {
+      var want = [1, 5, 2, 4, 3, 6], unit = ["letter","digits","letters","digits","letters","digits"];
+      for (var k = 0; k < 6; k++) {
+        if (m[k + 1].length !== want[k]) {
+          specific.push(CIN_SEGS[k].name + " should be " + want[k] + " " + unit[k] +
+            ", found " + m[k + 1].length + " (“" + m[k + 1] + "”).");
+        }
+      }
+    }
+    errors.push(lenMsg + (specific.length ? " " + specific.join(" ") : ""));
+    if (!specific.length && !badChars.length) {
+      errors.push("Expected pattern: 1 letter, 5 digits, 2 letters, 4 digits, 3 letters, 6 digits.");
+    }
+    return finish(s, errors, warns, bad, fields, null, badChars);
+  }
+
+  var seg = CIN_SEGS.map(function(g){ return s.slice(g.from, g.to); });
+
+  // 1. Listing status
+  if (seg[0] === "L") fields.listed = "Listed";
+  else if (seg[0] === "U") fields.listed = "Unlisted";
+  else { bad[0] = 1; errors.push("Position 1 must be L (listed) or U (unlisted). Found “" + seg[0] + "”."); }
+
+  // 2. Industry code
+  if (/^\d{5}$/.test(seg[1])) fields.industry = seg[1];
+  else { bad[1] = 1; errors.push("Positions 2–6 (industry code) must be 5 digits. Found “" + seg[1] + "”." + digitHint(seg[1])); }
+
+  // 3. State code
+  if (!/^[A-Z]{2}$/.test(seg[2])) {
+    bad[2] = 1; errors.push("Positions 7–8 (state) must be 2 letters. Found “" + seg[2] + "”." + letterHint(seg[2]));
+  } else if (!STATES[seg[2]]) {
+    bad[2] = 1; errors.push("Positions 7–8: “" + seg[2] + "” is not a known state code.");
+  } else {
+    fields.state = STATES[seg[2]];
+    fields.stateNote = STATE_NOTES[seg[2]] ? seg[2] + " · " + STATE_NOTES[seg[2]] : seg[2];
+  }
+
+  // 4. Year
+  if (!/^\d{4}$/.test(seg[3])) {
+    bad[3] = 1; errors.push("Positions 9–12 (year) must be 4 digits. Found “" + seg[3] + "”." + digitHint(seg[3]));
+  } else {
+    var y = +seg[3];
+    if (y > thisYear) { bad[3] = 1; errors.push("Positions 9–12: year " + y + " is in the future."); }
+    else if (y < FIRST_YEAR) { bad[3] = 1; errors.push("Positions 9–12: year " + y + " is before India's first company law (" + FIRST_YEAR + ")."); }
+    else fields.year = y;
+  }
+
+  // 5. Company type
+  if (!/^[A-Z]{3}$/.test(seg[4])) {
+    bad[4] = 1; errors.push("Positions 13–15 (company type) must be 3 letters. Found “" + seg[4] + "”." + letterHint(seg[4]));
+  } else if (!TYPES[seg[4]]) {
+    bad[4] = 1; errors.push("Positions 13–15: “" + seg[4] + "” is not a known company type (like PTC, PLC or OPC).");
+  } else { fields.type = TYPES[seg[4]]; fields.typeCode = seg[4]; }
+
+  // 6. Registration number
+  if (/^\d{6}$/.test(seg[5])) fields.regno = seg[5];
+  else { bad[5] = 1; errors.push("Positions 16–21 (registration number) must be 6 digits. Found “" + seg[5] + "”." + digitHint(seg[5])); }
+
+  // Things that are allowed by the format but look odd
+  if (!errors.length) {
+    if (seg[4] === "OPC" && fields.year < 2013)
+      warns.push({ level:"warn", text:"One Person Companies only exist since the Companies Act, 2013, but the year is " + fields.year + ". Please double-check." });
+    if (seg[0] === "L" && PRIVATE_TYPES[seg[4]])
+      warns.push({ level:"warn", text:"Marked listed (L) but it is a private company. This is unusual (it may have listed debt). Worth checking on MCA." });
+    if (NEW_2026[seg[2]] && fields.year < 2026)
+      warns.push({ level:"warn", text:"State code " + seg[2] + " is only used since Feb 2026, but the year is " + fields.year + ". Please double-check." });
+  }
+
+  return finish(s, errors, warns, bad, fields, seg, badChars);
+}
+
+/* Check an LLPIN like AAB-1234. */
+function checkLLPIN(s){
+  var errors = [], warns = [], bad = {};
+  var fields = { entity:"LLP", listed:"n/a", state:"n/a", year:"n/a", type:"Limited Liability Partnership" };
+
+  var core = s.replace(/[-.\/_]/g, "");
+  var sep = s.slice(3, 4);
+  var shape = core.length === 7 ? core.slice(0, 3) + "-" + core.slice(3) : s;
+
+  var badChars = [];
+  for (var i = 0; i < core.length; i++) if (!/[A-Z0-9]/.test(core[i])) badChars.push(core[i]);
+  if (badChars.length) errors.push("Only letters, digits and one hyphen are allowed. Found “" + badChars.join(" ") + "”.");
+
+  var dash = s.search(/[-.\/_]/);
+  if (dash !== -1 && dash !== 3) {
+    shape = s;
+    errors.push("The hyphen should come right after the first 3 letters (like AAB-1234). Here it comes after " +
+      dash + " character" + (dash === 1 ? "" : "s") + ".");
+  } else if (core.length !== 7) {
+    errors.push("An LLPIN has 3 letters, a hyphen and 4 digits (like AAB-1234). This one has " +
+      core.length + " letters/digits instead of 7.");
+  } else {
+    var letters = core.slice(0, 3), digits = core.slice(3);
+    if (!/^[A-Z]{3}$/.test(letters)) { bad[0] = 1; errors.push("Positions 1–3 must be letters. Found “" + letters + "”." + letterHint(letters)); }
+    if (!/^\d{4}$/.test(digits)) { bad[2] = 1; errors.push("Positions 5–8 must be 4 digits. Found “" + digits + "”." + digitHint(digits)); }
+    if (!errors.length) {
+      if (dash === -1) warns.push({ level:"note", text:"Added the missing hyphen: an LLPIN is written as " + shape + "." });
+      else if (sep !== "-" || s !== shape) warns.push({ level:"note", text:"Rewrote it in the standard form " + shape + "." });
+    }
+  }
+  var r = finish(shape, errors, warns, bad, fields, null, []);
+  if (core.length === 7 && (dash === -1 || dash === 3)) r.segs = [core.slice(0, 3), "-", core.slice(3)];
+  return r;
+}
+
+function finish(value, errors, warns, bad, fields, segs, badCharIdx){
+  var messages = errors.map(function(t){ return { level:"error", text:t }; }).concat(warns);
+  var status = errors.length ? "invalid" : (warns.some(function(w){ return w.level === "warn"; }) ? "warn" : "valid");
+  return { value:value, status:status, messages:messages, fields:fields, bad:bad, segs:segs, badCharIdx:badCharIdx };
+}
+
+/* Main entry: check one pasted line. */
+function checkOne(raw, thisYear){
+  var t = tidy(raw);
+  var kind = detectKind(t.value);
+  var r;
+  if (kind === "FCRN") {
+    r = finish(t.value, [], [{ level:"warn", text:"This looks like an FCRN, the number given to a foreign company with an office in India. It is not a CIN or LLPIN." }],
+      {}, { entity:"Foreign company", listed:"n/a", state:"n/a", year:"n/a", type:"Foreign company (FCRN)" }, null, []);
+  } else if (kind === "LLPIN") {
+    r = checkLLPIN(t.value);
+  } else {
+    r = checkCIN(t.value, thisYear);
+  }
+  r.kind = kind;
+  r.raw = raw.trim();
+  r.messages = t.notes.map(function(n){ return { level:"note", text:n }; }).concat(r.messages);
+  return r;
+}
+
+/* Split pasted text into separate numbers. */
+function splitInput(text){
+  var out = [];
+  text.split(/\r?\n|[,;\t]/).forEach(function(line){
+    var s = line.trim();
+    if (!s) return;
+    var parts = s.split(/\s+/);
+    if (parts.length > 1 && parts.every(function(p){ return p.length >= 7; })) out.push.apply(out, parts);
+    else out.push(s);
+  });
+  return out;
+}
+
+/* Check a whole list, and mark duplicates. */
+function checkAll(text, thisYear){
+  var seen = {}, list = splitInput(text);
+  return list.map(function(raw, i){
+    var r = checkOne(raw, thisYear);
+    r.n = i + 1;
+    if (seen[r.value]) { r.dupOf = seen[r.value]; r.messages.push({ level:"note", text:"Duplicate: same as #" + seen[r.value] + "." }); }
+    else seen[r.value] = r.n;
+    return r;
+  });
+}
+
+if (typeof module !== "undefined") module.exports = { checkOne: checkOne, checkAll: checkAll, splitInput: splitInput };
+</script>
+
+<!-- ===================== Page behaviour ===================== -->
+<script>
+(function(){
+  var MAX = 5000;
+  var THIS_YEAR = new Date().getFullYear();
+  var $ = function(id){ return document.getElementById(id); };
+  var input = $("ids"), out = $("out"), count = $("count");
+  var results = [], filter = "all", timer = null;
+
+  var SAMPLE = [
+    "L17110MH1973PLC019786",
+    "u72900wb2015ptc205123",
+    "AAB-1234",
+    "AAC 5678",
+    "L17110MH19O3PLC019786",
+    "U72900XX2015PTC205123",
+    "U72900WB2031PTC205123",
+    "L17110MH1973PLC01978",
+    "U74999DL2010OPC199999",
+    "AB-12345",
+    "F01234",
+    "L17110MH1973PLC019786"
+  ].join("\n");
+
+  // Fill the "company type codes" list from the same table the checker uses
+  $("type-list").innerHTML = Object.keys(TYPES).map(function(k){
+    return "<dt>" + k + "</dt><dd>" + TYPES[k] + "</dd>";
+  }).join("");
+
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; });
+  }
+
+  function run(){
+    var text = input.value;
+    var all = checkAll(text, THIS_YEAR);
+    var capped = all.length > MAX;
+    results = capped ? all.slice(0, MAX) : all;
+    results.capped = capped ? all.length : 0;
+
+    var n = results.length;
+    count.textContent = n ? n + (n === 1 ? " number" : " numbers") + (capped ? " (showing first " + MAX + ")" : "") : "Nothing pasted yet";
+    $("clear").disabled = !text.length;
+    $("go").disabled = !n;
+    $("go").textContent = n ? "See " + n + " result" + (n === 1 ? "" : "s") + " ↓" : "See results ↓";
+    if (!n) filter = "all";
+    render();
+  }
+
+  function idHTML(r){
+    if (r.kind === "CIN" && r.value.length === 21) {
+      var parts = [[0,1],[1,6],[6,8],[8,12],[12,15],[15,21]];
+      var names = ["Listing status","Industry code","State","Year","Company type","Registration number"];
+      return parts.map(function(p, i){
+        return '<span class="seg' + (r.bad[i] ? " bad" : "") + '" title="' + names[i] + '">' + esc(r.value.slice(p[0], p[1])) + "</span>";
+      }).join("");
+    }
+    if (r.segs && r.kind === "LLPIN") {
+      return '<span class="seg' + (r.bad[0] ? " bad" : "") + '">' + esc(r.segs[0]) + "</span>" +
+        '<span class="seg">-</span><span class="seg' + (r.bad[2] ? " bad" : "") + '">' + esc(r.segs[2]) + "</span>";
+    }
+    if (r.badCharIdx && r.badCharIdx.length) {
+      var idx = {}; r.badCharIdx.forEach(function(i){ idx[i] = 1; });
+      return r.value.split("").map(function(c, i){ return idx[i] ? '<span class="ch-bad">' + esc(c) + "</span>" : esc(c); }).join("");
+    }
+    return esc(r.value || r.raw);
+  }
+
+  function cell(v, sub){
+    if (v === undefined || v === null || v === "") return '<span class="muted">—</span>';
+    if (v === "n/a" && cell.invalid) return '<span class="muted">—</span>';
+    if (v === "n/a") return '<span class="na">Not in ID</span>';
+    return esc(v) + (sub ? '<span class="sub">' + esc(sub) + "</span>" : "");
+  }
+
+  var LABEL = { valid:"Valid", warn:"Check", invalid:"Invalid" };
+
+  function rowHTML(r){
+    var f = r.fields;
+    cell.invalid = r.status === "invalid";
+    var showRaw = r.raw.toUpperCase().replace(/\s+/g, "") !== r.value;
+    var listed = (r.kind === "LLPIN" || r.kind === "FCRN") && !cell.invalid ? '<span class="na">Not applicable</span>' : cell(f.listed);
+    var entity = cell.invalid ? cell(f.entity, "best guess") : cell(f.entity);
+    var year = typeof f.year === "number" ? cell(String(f.year), (THIS_YEAR - f.year) + " years ago") : cell(f.year);
+    if (typeof f.year === "number" && THIS_YEAR === f.year) year = cell(String(f.year), "this year");
+    var type = f.type && f.typeCode ? cell(f.type, f.typeCode) : cell(f.type);
+    return '<tr class="' + r.status + '">' +
+      '<td class="num">' + r.n + "</td>" +
+      '<td class="c-id"><span class="id">' + idHTML(r) + "</span>" +
+        (showRaw ? '<span class="raw">You entered: ' + esc(r.raw) + "</span>" : "") +
+        (r.messages.length ? '<ul class="msgs">' + r.messages.map(function(m){ return '<li class="' + m.level + '">' + esc(m.text) + "</li>"; }).join("") + "</ul>" : "") +
+      "</td>" +
+      '<td class="c-status"><span class="pill ' + r.status + '">' + LABEL[r.status] + "</span></td>" +
+      '<td data-label="Entity">' + entity + "</td>" +
+      '<td data-label="Listing">' + listed + "</td>" +
+      '<td data-label="State">' + cell(f.state, f.stateNote) + "</td>" +
+      '<td data-label="Year">' + year + "</td>" +
+      '<td class="c-type" data-label="Company type">' + type + "</td>" +
+      "</tr>";
+  }
+
+  function render(){
+    if (!results.length) {
+      out.innerHTML =
+        '<div class="card empty">' +
+          "<h2>Your results will appear here</h2>" +
+          "<p>Paste one number per line, straight from Excel, an email or a PDF. Messy spacing and small letters are fine.</p>" +
+          '<div class="demo">L17110MH1973PLC019786<br>AAB-1234</div><br>' +
+          '<button class="btn" type="button" data-sample>Try a sample list</button>' +
+        "</div>";
+      return;
+    }
+    var c = { all: results.length, valid: 0, warn: 0, invalid: 0 }, dups = 0;
+    results.forEach(function(r){ c[r.status]++; if (r.dupOf) dups++; });
+    if (filter !== "all" && !c[filter]) filter = "all";
+
+    var shown = filter === "all" ? results : results.filter(function(r){ return r.status === filter; });
+    var tile = function(key, label){
+      return '<button type="button" class="stat ' + key + '" data-filter="' + key + '" aria-pressed="' + (filter === key) + '">' +
+        '<span class="n">' + c[key] + '</span><span class="l"><span class="dot"></span>' + label + "</span></button>";
+    };
+
+    out.innerHTML =
+      '<div class="summary" role="group" aria-label="Filter results">' +
+        tile("all", "Checked") + tile("valid", "Valid") + tile("warn", "Valid, but check") + tile("invalid", "Invalid") +
+      "</div>" +
+      '<div class="toolbar">' +
+        '<span class="meta" aria-live="polite">' +
+          (filter === "all" ? "Showing all " + c.all : "Showing " + shown.length + " of " + c.all + ' · <a href="#" data-filter="all">show all</a>') +
+          (dups ? " · " + dups + " duplicate" + (dups === 1 ? "" : "s") : "") +
+          (results.capped ? " · only the first " + MAX + " of " + results.capped + " are checked" : "") +
+        "</span>" +
+        '<span class="actions" style="width:auto">' +
+          '<button class="btn" type="button" id="copy">Copy table</button>' +
+          '<button class="btn" type="button" id="csv">Download CSV</button>' +
+        "</span>" +
+      "</div>" +
+      '<div class="card table-card"><table>' +
+        "<thead><tr><th>#</th><th>Number</th><th>Status</th><th>Entity</th><th>Listing</th><th>State</th><th>Year</th><th>Company type</th></tr></thead>" +
+        "<tbody>" + shown.map(rowHTML).join("") + "</tbody>" +
+      "</table></div>";
+  }
+
+  /* Export */
+  function rowsForExport(){
+    var head = ["#","You entered","Number","Status","Problems","Entity","Listing","State","Year","Company type","Industry code","Registration number"];
+    var na = function(v){ return v === "n/a" ? "Not in ID" : (v == null ? "" : String(v)); };
+    var body = results.map(function(r){
+      var f = r.fields;
+      return [r.n, r.raw, r.value, LABEL[r.status],
+        r.messages.filter(function(m){ return m.level !== "note"; }).map(function(m){ return m.text; }).join(" "),
+        na(f.entity), r.kind === "CIN" ? na(f.listed) : "Not applicable", na(f.state), na(f.year), na(f.type),
+        na(f.industry), na(f.regno)];
+    });
+    return [head].concat(body);
+  }
+  function safe(v){ v = String(v); return /^[=+\-@]/.test(v) ? "'" + v : v; } // stop spreadsheet formulas
+
+  function downloadCSV(){
+    var csv = rowsForExport().map(function(row){
+      return row.map(function(v){ v = safe(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(",");
+    }).join("\r\n");
+    var blob = new Blob(["\uFEFF" + csv], { type:"text/csv;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "cin-check-" + new Date().toISOString().slice(0, 10) + ".csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+    toast("CSV downloaded");
+  }
+  function copyTable(){
+    var tsv = rowsForExport().map(function(row){ return row.map(function(v){ return safe(v).replace(/\t|\n/g, " "); }).join("\t"); }).join("\n");
+    var done = function(){ toast("Copied " + results.length + " rows. Paste into Excel or Sheets."); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(tsv).then(done, fallback);
+    else fallback();
+    function fallback(){
+      var ta = document.createElement("textarea"); ta.value = tsv; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); } catch (e) { toast("Couldn't copy. Try Download CSV."); }
+      ta.remove();
+    }
+  }
+
+  var toastTimer;
+  function toast(msg){
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2200);
+  }
+
+  function loadSample(){ input.value = SAMPLE; run(); input.focus(); }
+
+  /* Events */
+  input.addEventListener("input", function(){ clearTimeout(timer); timer = setTimeout(run, 150); });
+  input.addEventListener("keydown", function(e){
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $("results").scrollIntoView({ behavior:"smooth" }); }
+  });
+  $("sample").addEventListener("click", loadSample);
+  $("clear").addEventListener("click", function(){ input.value = ""; run(); input.focus(); });
+  $("go").addEventListener("click", function(){ run(); $("results").scrollIntoView({ behavior:"smooth", block:"start" }); });
+  out.addEventListener("click", function(e){
+    var el = e.target.closest("[data-filter],[data-sample],#copy,#csv");
+    if (!el) return;
+    if (el.hasAttribute("data-sample")) return loadSample();
+    if (el.id === "copy") return copyTable();
+    if (el.id === "csv") return downloadCSV();
+    e.preventDefault();
+    var f = el.getAttribute("data-filter");
+    filter = (filter === f && f !== "all") ? "all" : f;
+    render();
+  });
+
+  run();
+})();
+</script>
+</body>
+</html>
